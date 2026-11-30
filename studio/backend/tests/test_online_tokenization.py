@@ -3,6 +3,7 @@
 
 """A wrong online-tokenization gate either crashes (VLM, pre-tokenized) or trains on different rows."""
 
+import multiprocessing
 import sys
 from types import SimpleNamespace
 
@@ -91,6 +92,13 @@ def _no_env_override(monkeypatch):
     monkeypatch.delenv(ENV_FLAG, raising = False)
     # The gate refuses on spawn platforms; other platforms are simulated explicitly.
     monkeypatch.setattr(sys, "platform", "linux")
+    # sys.platform alone is not a Linux simulation: the start method this host offers is the one
+    # it was built with, and a Windows runner has no "fork" in get_all_start_methods(), so the
+    # gate vetoes on the same runner that the file claims is Linux.
+    monkeypatch.setattr(
+        multiprocessing, "get_start_method", lambda allow_none = False: None if allow_none else "fork"
+    )
+    monkeypatch.setattr(multiprocessing, "get_all_start_methods", lambda: ["fork", "spawn"])
     # Pin the TRL hook: the CPU job has no TRL. The detector is covered separately.
     monkeypatch.setattr(
         "utils.datasets.online_tokenization.trl_supports_skip_prepare_dataset",

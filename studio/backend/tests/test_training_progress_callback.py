@@ -54,6 +54,10 @@ if not _TRAINER_PRE_IMPORTED:
     for _name, _attrs in _STUBS.items():
         _stub_if_missing(_name, _attrs)
 
+# trainer.py imports torch itself; the stubs above cover only what is missing per package, and a
+# collection error here aborts every other suite in the run.
+pytest.importorskip("torch")
+
 from core.training.trainer import UnslothTrainer  # noqa: E402
 from core.training.training import TrainingBackend, _MLXTrainerAdapter  # noqa: E402
 from core.training.worker import (  # noqa: E402

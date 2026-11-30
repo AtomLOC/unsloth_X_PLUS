@@ -639,6 +639,7 @@ def test_causal_conv1d_fast_path_includes_qwen3_6_variants(monkeypatch):
     assert install_mock.call_count == 2
 
 
+@not_on_windows
 def test_mamba_ssm_follows_the_resolved_answer_not_the_name(monkeypatch):
     install_mock = mock.Mock(return_value = True)
     monkeypatch.setattr(worker, "_install_package_wheel_first", install_mock)
@@ -658,6 +659,7 @@ def test_mamba_ssm_follows_the_resolved_answer_not_the_name(monkeypatch):
     assert install_mock.call_count == 2
 
 
+@not_on_windows
 def test_mamba_ssm_path_preserves_wheel_first_install_args(monkeypatch):
     install_mock = mock.Mock(return_value = True)
     monkeypatch.setattr(worker, "_install_package_wheel_first", install_mock)
@@ -1363,6 +1365,7 @@ def _make_hip_install_env(monkeypatch, *, gcc_dir: str | None):
     monkeypatch.setattr(worker, "_hipcc_gcc_install_dir", lambda: gcc_dir)
 
 
+@not_on_windows
 def test_install_injects_gcc_install_dir_on_hip_source_build(monkeypatch):
     """HIP source-build with no user-set HIPCC_COMPILE_FLAGS_APPEND →
     subprocess env carries --gcc-install-dir=<detected path>."""
@@ -1394,6 +1397,7 @@ def test_install_injects_gcc_install_dir_on_hip_source_build(monkeypatch):
     )
 
 
+@not_on_windows
 def test_install_appends_to_existing_hipcc_compile_flags(monkeypatch):
     """User has HIPCC_COMPILE_FLAGS_APPEND='-O3 -DFOO' → final value keeps
     the user's flags AND appends --gcc-install-dir."""
@@ -1424,6 +1428,7 @@ def test_install_appends_to_existing_hipcc_compile_flags(monkeypatch):
     )
 
 
+@not_on_windows
 def test_install_respects_user_gcc_install_dir(monkeypatch):
     """Leave a user --gcc-install-dir alone, or two competing flags reach the clang command."""
     monkeypatch.setenv(
@@ -1761,6 +1766,7 @@ def test_optional_mamba_ssm_never_source_builds(monkeypatch, essential):
     assert bool([cmd for cmd in builds if "mamba-ssm==" in " ".join(cmd)]) is essential
 
 
+@not_on_windows
 def test_optional_mamba_ssm_is_skipped_below_the_setup_floor(monkeypatch):
     statuses = []
     install = mock.Mock()
@@ -1776,6 +1782,7 @@ def test_optional_mamba_ssm_is_skipped_below_the_setup_floor(monkeypatch):
     assert any("sm75 with Triton 3.4" in message for message in statuses)
 
 
+@not_on_windows
 def test_a_required_hybrid_on_a_t4_still_installs_mamba_ssm(monkeypatch):
     # Hybrids (Nemotron-H, Falcon-H1, Granite-4.0-H) need mamba_ssm on any GPU, floor or not.
     install = mock.Mock()

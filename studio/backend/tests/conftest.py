@@ -218,6 +218,46 @@ def _restore_the_torch_module():
         sys.modules.pop("torch", None)
 
 
+def _can_create_symlinks():
+    """Whether this process holds SeCreateSymbolicLinkPrivilege, proven by making one."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "target").write_text("x", encoding = "utf-8")
+        try:
+            os.symlink(root / "target", root / "link")
+        except OSError:
+            return False
+    return True
+
+
+@pytest.hookimpl(wrapper = True)
+def pytest_runtest_makereport(item, call):
+    """A test that dies creating a symlink is a skip where the host forbids symlinks.
+
+    Windows grants SeCreateSymbolicLinkPrivilege only to administrators and Developer-Mode users;
+    without it os.symlink raises WinError 1314 and the blob-symlink suites go red for a host reason.
+    Only a failure whose cause is that error is touched: a test that handles it falls through as
+    usual, and every other result is reported untouched.
+    """
+    report = yield
+    if report.failed and call.excinfo is not None and _cannot_create_symlinks(call.excinfo):
+        report.outcome = "skipped"
+        report.longrepr = (str(item.path), 0, "this host cannot create symlinks (WinError 1314)")
+    return report
+
+
+def _cannot_create_symlinks(excinfo):
+    """Whether the exception, or the one it was raised from, is os.symlink's privilege error."""
+    error = excinfo.value if excinfo is not None else None
+    while error is not None:
+        if isinstance(error, OSError) and getattr(error, "winerror", None) == 1314:
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
 @pytest.fixture(autouse = True)
 def _no_cuda_context_from_a_cpu_test(request):
     if not _SESSION_HID_GPUS or request.node.get_closest_marker("gpu") is not None:

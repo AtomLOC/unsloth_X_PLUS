@@ -8,7 +8,10 @@ import json
 from pathlib import Path
 
 import pytest
-import torch
+
+# A host without torch cannot build the checkpoints these tests resume from; skip instead of
+# failing collection for the whole session.
+torch = pytest.importorskip("torch")
 
 
 def _shared_setup_1(monkeypatch, tmp_path):

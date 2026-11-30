@@ -46,6 +46,10 @@ _stub_if_missing("unsloth", ("FastLanguageModel", "FastVisionModel", "is_bfloat1
 _stub_if_missing("unsloth.chat_templates", ("get_chat_template",))
 _stub_if_missing("trl", ("SFTTrainer", "SFTConfig"))
 
+# trainer.py imports torch itself; the stubs above cover only what is missing per package, and a
+# collection error here aborts every other suite in the run.
+pytest.importorskip("torch")
+
 from core.training import trainer as tmod  # noqa: E402
 from utils.datasets import format_and_template_dataset  # noqa: E402
 
